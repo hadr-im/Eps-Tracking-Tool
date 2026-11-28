@@ -319,16 +319,17 @@ export function SidebarBody({ collapsed, onNavClick }: SidebarBodyProps) {
               {TEAM_NAV.map((item) => (
                 <NavItem key={item.to} {...item} collapsed={collapsed} onClick={onNavClick} />
               ))}
+              {/* Team leaders and up: their department's whole picture. */}
+              <NavItem
+                to="/global-dashboard"
+                icon={LayoutDashboard}
+                label="Global Dashboard"
+                collapsed={collapsed}
+                onClick={onNavClick}
+              />
               {/* VP-only items */}
               {isVpLevel(user?.role) && (
                 <>
-                  <NavItem
-                    to="/global-dashboard"
-                    icon={LayoutDashboard}
-                    label="Global Dashboard"
-                    collapsed={collapsed}
-                    onClick={onNavClick}
-                  />
                   <NavItem
                     to="/approvals"
                     icon={UserCheck}

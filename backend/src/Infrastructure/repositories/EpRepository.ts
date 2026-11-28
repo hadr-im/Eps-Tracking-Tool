@@ -77,6 +77,22 @@ function universityWhere(code: string): object {
   leads that registered exactly at 00:00:00 and drop the rest of that day.
   The upper bound therefore runs to the last millisecond of it.
 */
+/*
+  Calendar days to an inclusive {gte, lte}, or null when neither bound is a
+  real date. Shared by the sign-up and approval date filters.
+*/
+function dayRange(from?: string, to?: string): { gte?: Date; lte?: Date } | null {
+  const parse = (value: string, endOfDay: boolean): Date | null => {
+    const [y, m, d] = value.split('-').map(Number);
+    if (!y || !m || !d) return null;
+    return endOfDay ? new Date(y, m - 1, d, 23, 59, 59, 999) : new Date(y, m - 1, d, 0, 0, 0, 0);
+  };
+  const gte = from ? parse(from, false) : null;
+  const lte = to ? parse(to, true) : null;
+  if (!gte && !lte) return null;
+  return { ...(gte && { gte }), ...(lte && { lte }) };
+}
+
 function dateRangeWhere(from?: string, to?: string): object {
   if (!from && !to) return {};
 
@@ -392,15 +408,23 @@ export class EpRepository implements IEpRepository {
         ...(filters.yearOfStudy !== undefined && { yearOfStudy: filters.yearOfStudy }),
         ...searchWhere(filters.search),
         ...dateRangeWhere(filters.createdFrom, filters.createdTo),
+        // A blank phone counts as none. AND, so it never clashes with the search's OR.
+        ...(filters.hasPhone === true && { AND: [{ phone: { not: null } }, { phone: { not: '' } }] }),
+        ...(filters.hasPhone === false && { AND: [{ OR: [{ phone: null }, { phone: '' }] }] }),
 
-          ...(filters.hostingMC || filters.hostingLC
-          ? {
-              approvedDetail: {
-                ...(filters.hostingMC && { hostingMC: filters.hostingMC }),
-                ...(filters.hostingLC && { hostingLC: filters.hostingLC }),
-              },
-            }
-          : {}),
+          ...(() => {
+            // Hosting MC/LC and the approval date all live on ApprovedDetail.
+            const approval = dayRange(filters.approvedFrom, filters.approvedTo);
+            return filters.hostingMC || filters.hostingLC || approval
+              ? {
+                  approvedDetail: {
+                    ...(filters.hostingMC && { hostingMC: filters.hostingMC }),
+                    ...(filters.hostingLC && { hostingLC: filters.hostingLC }),
+                    ...(approval && { approvalDate: approval }),
+                  },
+                }
+              : {};
+          })(),
         ...(filters.unassignedOnly && { ownerId: null }),
         ...(filters.ownerIds?.length && { ownerId: { in: filters.ownerIds } }),
     };

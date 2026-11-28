@@ -7,7 +7,6 @@
 import { useState, useCallback, useEffect } from 'react';
 import { PaginationBar } from '@/components/ui/pagination-bar';
 import {
-  MessageSquare,
   User,
   Users,
   GraduationCap,
@@ -41,6 +40,8 @@ import type { Ep }               from '@/types/ep';
 import { PageHeader }            from '@/components/layout/PageHeader';
 import { isVpLevel } from '@/types/auth';
 import { useEpsCount } from '@/hooks/useEpsCount';
+import { useCommentCounts } from '@/hooks/useCommentCounts';
+import { CommentsLink } from '@/components/comments/CommentMarks';
 
 // No-op callbacks
 const noop = () => {};
@@ -75,6 +76,8 @@ export default function TeamCrmPage() {
   const [page, setPage] = useState(1);
   const { data, isLoading: epsLoading } = useTeamEps(selectedMemberId, {}, page);
   const eps = data?.data ?? [];
+  // For the yellow comment corner and "Comments (n)".
+  const commentCounts = useCommentCounts(eps.map((e) => e.id));
 
   // Switching member swaps the whole list, so start from the top.
   useEffect(() => setPage(1), [selectedMemberId]);
@@ -177,6 +180,7 @@ export default function TeamCrmPage() {
             onTextUpdate={noop}
             onTransition={undefined}
             onCommentClick={canComment ? handleCommentClick : undefined}
+            commentCounts={commentCounts}
           />
         </div>
       )}
@@ -196,6 +200,7 @@ export default function TeamCrmPage() {
                   ep={ep}
                   canComment={canComment}
                   onCommentClick={handleCommentClick}
+                  commentCount={commentCounts[ep.id] ?? 0}
                 />
               ))}
             </ul>
@@ -233,10 +238,12 @@ function TeamCrmMobileCard({
   ep,
   canComment,
   onCommentClick,
+  commentCount,
 }: {
   ep: Ep;
   canComment: boolean;
   onCommentClick: (ep: Ep) => void;
+  commentCount: number;
 }) {
   return (
     <EpMobileCard
@@ -246,16 +253,7 @@ function TeamCrmMobileCard({
       headerSub={<span>{ep.product}</span>}
       headerRight={<StatusBadgeCell status={ep.statusOnExpa} />}
       footer={
-        canComment && (
-          <button
-            type="button"
-            onClick={() => onCommentClick(ep)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-aiesec-blue/25 bg-aiesec-blue/10 px-3 py-1.5 text-[11px] font-semibold text-aiesec-blue hover:bg-aiesec-blue/15 transition-colors"
-          >
-            <MessageSquare size={13} strokeWidth={2.2} />
-            View Comments
-          </button>
-        )
+        canComment && <CommentsLink count={commentCount} onClick={() => onCommentClick(ep)} />
       }
     >
       <EpSection label="General Info" icon={User}>

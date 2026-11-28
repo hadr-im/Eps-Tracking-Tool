@@ -34,6 +34,8 @@ function parseFilters(query: Request['query']): EpFilters {
   if (typeof query['hostingLC'] === 'string')    filters.hostingLC   = query['hostingLC'];
   if (typeof query['createdFrom'] === 'string')  filters.createdFrom = query['createdFrom'];
   if (typeof query['createdTo'] === 'string')    filters.createdTo   = query['createdTo'];
+  if (query['hasPhone'] === 'true')  filters.hasPhone = true;
+  if (query['hasPhone'] === 'false') filters.hasPhone = false;
 
   // Only a real integer becomes a constraint, so junk filters nothing rather
   // than matching nothing.

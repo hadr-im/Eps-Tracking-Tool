@@ -142,8 +142,11 @@ createRoot(document.getElementById('root')!).render(
                 </Route>
 
                 {/* VP-level routes */}
-                <Route element={<RoleRoute allowed={['VP', 'LCP', 'ADMIN']} />}>
+                {/* Team leaders too: their own department's numbers. */}
+                <Route element={<RoleRoute allowed={['TEAM_LEADER', 'VP', 'LCP', 'ADMIN']} />}>
                   <Route path="/global-dashboard" element={<GlobalDashboardPage />} />
+                </Route>
+                <Route element={<RoleRoute allowed={['VP', 'LCP', 'ADMIN']} />}>
                   <Route path="/approvals"        element={<ApprovalsPage />} />
                   <Route path="/members"          element={<MembersPage />} />
                 </Route>

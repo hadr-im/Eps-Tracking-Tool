@@ -34,6 +34,7 @@ import { AvailabilityCell }    from './cells/AvailabilityCell';
 import type { Ep, TrackingPhase } from '@/types/ep';
 import { BAND_CLASS, bandStyle, TABLE_CONTAINER_CLASS, type BandTone } from '@/components/ui/data-table';
 
+import { CommentCorner, CommentsLink } from '@/components/comments/CommentMarks';
 // Column group metadata 
 
 interface ColumnGroup {
@@ -107,7 +108,11 @@ function buildColumns(props: Omit<EpTableProps, 'eps' | 'isLoading'>): ColumnDef
       id: 'fullName',
       header: () => <div className="text-center w-full">Full Name</div>,
       cell: (info) => (
-        <span className="font-medium text-sm whitespace-nowrap">{info.getValue()}</span>
+        <>
+          {/* Anchors to the sticky cell; only where comments are shown. */}
+          {onCommentClick && <CommentCorner count={commentCounts[info.row.original.id] ?? 0} />}
+          <span className="font-medium text-sm whitespace-nowrap">{info.getValue()}</span>
+        </>
       ),
       meta: { sticky: 'left', stickyOffset: 0, minWidth: 160 },
     }),
@@ -442,21 +447,7 @@ function buildColumns(props: Omit<EpTableProps, 'eps' | 'isLoading'>): ColumnDef
             cell: (info) => {
               const ep = info.row.original;
               const count = commentCounts[ep.id] ?? 0;
-              return (
-                <button
-                  type="button"
-                  onClick={() => onCommentClick(ep)}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold underline text-foreground hover:text-aiesec-blue transition-colors"
-                  aria-label={`View comments for ${ep.fullName}`}
-                >
-                  View comments
-                  {count > 0 && (
-                    <span className="no-underline inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-blue-500 px-1 text-[9px] font-bold text-white">
-                      {count > 9 ? '9+' : count}
-                    </span>
-                  )}
-                </button>
-              );
+              return <CommentsLink count={count} onClick={() => onCommentClick(ep)} />;
             },
             meta: { minWidth: 80 },
           }),

@@ -34,4 +34,7 @@ export interface ICommentRepository {
 
   // Deletes a comment by ID
   delete(commentId: string): Promise<void>;
+
+  // How many comments each of these EPs has, counting only EPs of this department
+  countByEpIds(epIds: string[], departmentId: string): Promise<Record<string, number>>;
 }

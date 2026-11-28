@@ -14,6 +14,7 @@ import type { ApprovedEp, ApprovedEpFilters as Filters } from '@/types/approvedE
 import type { Ep } from '@/types/ep';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { isVpLevel } from '@/types/auth';
+import { useCommentCounts } from '@/hooks/useCommentCounts';
 
 export default function ApprovedEpsPage() {
   const { user } = useAuth();
@@ -26,6 +27,8 @@ export default function ApprovedEpsPage() {
 
   const { data, isLoading } = useApprovedEps(filters, page);
   const eps = data?.data ?? [];
+  // For the yellow comment corner and "Comments (n)".
+  const commentCounts = useCommentCounts(eps.map((e) => e.id));
 
   // A new filter re-scopes the results, so the current page may no longer exist.
   useEffect(() => setPage(1), [filters]);
@@ -66,6 +69,7 @@ export default function ApprovedEpsPage() {
           eps={eps}
           isLoading={isLoading}
           onCommentClick={canComment ? handleCommentClick : undefined}
+          commentCounts={commentCounts}
           departmentMembers={canReassign ? departmentMembers : undefined}
           onReassign={canReassign ? handleReassign : undefined}
           reassigningId={reassigningId}
@@ -88,6 +92,7 @@ export default function ApprovedEpsPage() {
                 ep={ep}
                 canComment={canComment}
                 onCommentClick={handleCommentClick}
+                commentCount={commentCounts[ep.id] ?? 0}
               />
             ))}
           </ul>

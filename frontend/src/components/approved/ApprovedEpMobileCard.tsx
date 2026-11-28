@@ -2,7 +2,6 @@
 // EP page's mobile view reads the same way.
 
 import {
-  MessageSquare,
   User,
   Phone,
   Building,
@@ -20,14 +19,16 @@ import {
 } from '@/components/crm/EpMobileCard';
 import type { ApprovedEp } from '@/types/approvedEp';
 import type { EpStatus }   from '@/types/ep';
+import { CommentsLink } from '@/components/comments/CommentMarks';
 
 interface ApprovedEpMobileCardProps {
   ep: ApprovedEp;
   canComment: boolean;
   onCommentClick: (ep: ApprovedEp) => void;
+  commentCount?: number;
 }
 
-export function ApprovedEpMobileCard({ ep, canComment, onCommentClick }: ApprovedEpMobileCardProps) {
+export function ApprovedEpMobileCard({ ep, canComment, onCommentClick, commentCount = 0 }: ApprovedEpMobileCardProps) {
   const d = ep.approvedDetail;
 
   return (
@@ -38,16 +39,7 @@ export function ApprovedEpMobileCard({ ep, canComment, onCommentClick }: Approve
       headerSub={<span>{ep.product}</span>}
       headerRight={<StatusBadgeCell status={ep.statusOnExpa as EpStatus} />}
       footer={
-        canComment && (
-          <button
-            type="button"
-            onClick={() => onCommentClick(ep)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-aiesec-blue/25 bg-aiesec-blue/10 px-3 py-1.5 text-[11px] font-semibold text-aiesec-blue hover:bg-aiesec-blue/15 transition-colors"
-          >
-            <MessageSquare size={13} strokeWidth={2.2} />
-            View Comments
-          </button>
-        )
+        canComment && <CommentsLink count={commentCount} onClick={() => onCommentClick(ep)} />
       }
     >
       <EpSection label="Contact" icon={User}>

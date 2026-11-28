@@ -16,6 +16,7 @@ import { EpCardList }   from '@/components/crm/EpCardList';
 import { CommentPanel } from '@/components/team/CommentPanel';
 import type { EpFilters, TrackingPhase } from '@/types/ep';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { useCommentCounts } from '@/hooks/useCommentCounts';
 
 export default function MyCrmPage() {
   // Filters (set by CrmFilters, consumed by useEps) 
@@ -28,6 +29,8 @@ export default function MyCrmPage() {
   const [page, setPage] = useState(1);
   const { data, isLoading } = useEps(filters, page);
   const eps = data?.data ?? [];
+  // For the yellow comment corner and "Comments (n)".
+  const commentCounts = useCommentCounts(eps.map((e) => e.id));
 
   // A new filter re-scopes the results, so the current page may no longer exist.
   useEffect(() => setPage(1), [filters]);
@@ -132,6 +135,7 @@ export default function MyCrmPage() {
           onTextUpdate={handleTextUpdate}
           onTransition={handleTransition}
           onCommentClick={(ep) => setOpenEp(ep)}
+          commentCounts={commentCounts}
         />
       </div>
 
@@ -145,6 +149,7 @@ export default function MyCrmPage() {
           onPhaseUpdate={handlePhaseUpdate}
           onTextUpdate={handleTextUpdate}
           onCommentClick={(ep) => setOpenEp(ep)}
+          commentCounts={commentCounts}
         />
       </div>
 

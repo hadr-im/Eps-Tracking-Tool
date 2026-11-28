@@ -18,6 +18,7 @@ export function useAddComment() {
     mutationFn: ({ epId, payload }: AddCommentArgs) => postComment(epId, payload),
     onSuccess: (_data, { epId }) => {
       queryClient.invalidateQueries({ queryKey: ['comments', epId] });
+      queryClient.invalidateQueries({ queryKey: ['comment-counts'] });
       toast.success('Comment added');
     },
     onError: () => {

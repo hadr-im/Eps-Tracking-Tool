@@ -54,7 +54,7 @@ router.get(
 router.get(
   '/department',
   authMiddleware,
-  roleMiddleware(UserRole.VP, UserRole.LCP, UserRole.ADMIN),
+  roleMiddleware(UserRole.TEAM_LEADER, UserRole.VP, UserRole.LCP, UserRole.ADMIN),
   DashboardController.getVpDashboard,
 );
 

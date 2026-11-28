@@ -13,6 +13,7 @@ interface EpCardListProps {
   onTextUpdate:     (id: string, field: string, value: string | null) => void;
   onTransition?:    (id: string, targetProduct: string) => void;
   onCommentClick?:  (ep: Ep) => void;
+  commentCounts?:   Record<string, number>;
 }
 
 export function EpCardList({
@@ -24,6 +25,7 @@ export function EpCardList({
   onTextUpdate,
   onTransition,
   onCommentClick,
+  commentCounts = {},
 }: EpCardListProps) {
   if (isLoading) {
     return (
@@ -77,6 +79,7 @@ export function EpCardList({
           onTextUpdate={onTextUpdate}
           onTransition={onTransition}
           onCommentClick={onCommentClick}
+          commentCount={commentCounts[ep.id] ?? 0}
         />
       ))}
     </div>

@@ -121,8 +121,9 @@ export class DashboardUseCase {
     months: number = 6,
     window: DashboardWindow = {},
   ): Promise<VpDashboardDto> {
-    if (!isVpLevel(caller.role)) {
-      throw new AppError('Only VPs can view VP dashboards', 403);
+    // Team leaders see it too, for their own department only (below).
+    if (!isVpLevel(caller.role) && caller.role !== UserRole.TEAM_LEADER) {
+      throw new AppError('Only team leaders and VPs can view the department dashboard', 403);
     }
 
     /*

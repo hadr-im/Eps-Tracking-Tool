@@ -93,4 +93,15 @@ export class CommentRepository implements ICommentRepository {
         : null,
     };
   }
+
+  async countByEpIds(epIds: string[], departmentId: string): Promise<Record<string, number>> {
+    if (epIds.length === 0) return {};
+    const groups = await this.db.comment.groupBy({
+      by: ['epId'],
+      where: { epId: { in: epIds }, ep: { departmentId } },
+      _count: { _all: true },
+    });
+    return Object.fromEntries(groups.map((g) => [g.epId, g._count._all]));
+  }
 }
+

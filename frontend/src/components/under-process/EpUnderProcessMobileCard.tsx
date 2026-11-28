@@ -1,7 +1,6 @@
 // EpUnderProcessMobileCard — same shared shell as every other mobile EP card.
 
 import {
-  MessageSquare,
   ExternalLink,
   User,
   Mail,
@@ -27,12 +26,14 @@ import {
   formatEnum,
 } from '@/components/crm/EpMobileCard';
 import type { Ep } from '@/types/ep';
+import { CommentsLink } from '@/components/comments/CommentMarks';
 
 interface EpUnderProcessMobileCardProps {
   ep: Ep;
   memberName: string | null;
   canComment: boolean;
   onCommentClick: (ep: Ep) => void;
+  commentCount?: number;
   onTransition?: (epId: string, targetProduct: string) => void;
   isPending?: boolean;
 }
@@ -57,6 +58,7 @@ export function EpUnderProcessMobileCard({
   memberName,
   canComment,
   onCommentClick,
+  commentCount = 0,
   onTransition,
   isPending = false,
 }: EpUnderProcessMobileCardProps) {
@@ -70,14 +72,7 @@ export function EpUnderProcessMobileCard({
       footer={
         <div className="flex items-center justify-between gap-3">
           {canComment ? (
-            <button
-              type="button"
-              onClick={() => onCommentClick(ep)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-aiesec-blue/25 bg-aiesec-blue/10 px-3 py-1.5 text-[11px] font-semibold text-aiesec-blue hover:bg-aiesec-blue/15 transition-colors"
-            >
-              <MessageSquare size={13} strokeWidth={2.2} />
-              View Comments
-            </button>
+            <CommentsLink count={commentCount} onClick={() => onCommentClick(ep)} />
           ) : (
             <span />
           )}

@@ -281,6 +281,23 @@ router.post(
  *       404:
  *         description: EP not found
  */
+/**
+ * @openapi
+ * /eps/comment-counts:
+ *   post:
+ *     tags: [EPs]
+ *     summary: Comment counts for a list of EPs (caller's department only)
+ *     description: "`{ ids: string[] }` -> `{ data: { [epId]: count } }`"
+ *     security:
+ *       - bearerAuth: []
+ */
+router.post(
+  '/eps/comment-counts',
+  authMiddleware,
+  roleMiddleware(UserRole.MEMBER, UserRole.TEAM_LEADER, UserRole.VP, UserRole.LCP, UserRole.ADMIN),
+  EpController.getCommentCounts,
+);
+
 router.get(
   '/eps/:id/comments',
   authMiddleware,

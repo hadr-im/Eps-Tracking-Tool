@@ -39,6 +39,7 @@ import type { ApprovedEp } from "@/types/approvedEp";
 import type { EpStatus } from "@/types/ep";
 import { BAND_CLASS, bandStyle, type BandTone, TABLE_CONTAINER_CLASS } from "@/components/ui/data-table";
 
+import { CommentCorner, CommentsLink } from '@/components/comments/CommentMarks';
 // Compact member select for table cells
 
 function MemberSelectCell({
@@ -187,9 +188,12 @@ function buildColumns(
       id: "fullName",
       header: () => <div className="text-center w-full">Full Name</div>,
       cell: (info) => (
-        <span className="font-medium text-sm whitespace-nowrap">
-          {info.getValue()}
-        </span>
+        <>
+          {onCommentClick && <CommentCorner count={commentCounts[info.row.original.id] ?? 0} />}
+          <span className="font-medium text-sm whitespace-nowrap">
+            {info.getValue()}
+          </span>
+        </>
       ),
       enableSorting: true,
       meta: { sticky: "left", stickyOffset: 0, minWidth: 180 },
@@ -360,21 +364,7 @@ function buildColumns(
             cell: (info) => {
               const ep = info.row.original;
               const count = commentCounts[ep.id] ?? 0;
-              return (
-                <button
-                  type="button"
-                  onClick={() => onCommentClick(ep)}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold underline text-foreground hover:text-aiesec-blue transition-colors"
-                  aria-label={`View comments for ${ep.fullName}`}
-                >
-                  View comments
-                  {count > 0 && (
-                    <span className="no-underline inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-blue-500 px-1 text-[9px] font-bold text-white">
-                      {count > 9 ? "9+" : count}
-                    </span>
-                  )}
-                </button>
-              );
+              return <CommentsLink count={count} onClick={() => onCommentClick(ep)} />;
             },
             meta: { minWidth: 80 },
           }),

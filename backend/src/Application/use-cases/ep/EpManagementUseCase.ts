@@ -262,6 +262,17 @@ export class EpManagementUseCase {
   }
 
   /*
+    Comment counts for the EPs on screen (the tables' yellow corner and
+    "Comments (n)"). Same visibility as reading them: the caller's own
+    department only; EPs of other departments simply count as none.
+  */
+  async getCommentCounts(epIds: string[], caller: EpManagementCaller): Promise<Record<string, number>> {
+    if (!caller.departmentId) throw new AppError('No department assigned to your account', 400);
+    const ids = [...new Set(epIds.filter((id) => typeof id === 'string'))].slice(0, 500);
+    return this.commentRepo.countByEpIds(ids, caller.departmentId);
+  }
+
+  /*
     Returns all comments for an EP, ordered oldest-first
     Any authenticated user in the same department can read
   */

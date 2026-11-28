@@ -44,6 +44,8 @@ export interface LeadFilters {
   product?: string;
   createdFrom?: string;
   createdTo?: string;
+  // 'true' has a phone number, 'false' has none; unset means all
+  hasPhone?: string;
 }
 
 // Payload for POST /dispatch

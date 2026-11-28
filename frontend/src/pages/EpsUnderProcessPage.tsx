@@ -15,6 +15,7 @@ import { UNIVERSITIES, FIELDS_OF_STUDY } from '@/lib/options';
 import type { Ep }                   from '@/types/ep';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { isVpLevel } from '@/types/auth';
+import { useCommentCounts } from '@/hooks/useCommentCounts';
 
 export default function EpsUnderProcessPage() {
   const { user } = useAuth();
@@ -47,6 +48,8 @@ export default function EpsUnderProcessPage() {
         ep.id.toLowerCase().includes(q),
     );
   }, [eps, search]);
+  // For the yellow comment corner and "Comments (n)".
+  const commentCounts = useCommentCounts(filtered.map((e) => e.id));
 
   const handleCommentClick = useCallback((ep: Ep) => setOpenEp(ep), []);
   const handleTransition = useCallback((id: string, targetProduct: string) => {
@@ -117,6 +120,7 @@ export default function EpsUnderProcessPage() {
           memberMap={memberMap}
           isLoading={isLoading}
           onCommentClick={canComment ? handleCommentClick : undefined}
+          commentCounts={commentCounts}
           onTransition={handleTransition}
           pendingId={pendingId}
         />
@@ -139,6 +143,7 @@ export default function EpsUnderProcessPage() {
                 memberName={ep.ownerId ? (memberMap[ep.ownerId] ?? null) : null}
                 canComment={canComment}
                 onCommentClick={handleCommentClick}
+                commentCount={commentCounts[ep.id] ?? 0}
                 onTransition={handleTransition}
                 isPending={pendingId === ep.id}
               />

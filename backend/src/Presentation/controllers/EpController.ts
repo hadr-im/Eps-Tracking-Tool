@@ -29,6 +29,8 @@ function parseFilters(query: Request['query']): EpFilters {
   if (typeof query['fieldOfStudy'] === 'string') filters.fieldOfStudy = query['fieldOfStudy'];
   if (typeof query['createdFrom']  === 'string') filters.createdFrom  = query['createdFrom'];
   if (typeof query['createdTo']    === 'string') filters.createdTo    = query['createdTo'];
+  if (typeof query['approvedFrom'] === 'string') filters.approvedFrom = query['approvedFrom'];
+  if (typeof query['approvedTo']   === 'string') filters.approvedTo   = query['approvedTo'];
   if (typeof query['search']       === 'string') filters.search       = query['search'];
 
   // Arrives as a string; only a real integer becomes a constraint, so a junk
@@ -224,6 +226,20 @@ export class EpController {
       );
 
       res.status(201).json({ data: comment });
+    } catch (err) {
+      handleError(res, err);
+    }
+  }
+
+  /*
+    POST /eps/comment-counts  { ids: string[] }
+    How many comments each EP has, for the tables' comment marks
+  */
+  static async getCommentCounts(req: Request, res: Response): Promise<void> {
+    try {
+      const ids = Array.isArray(req.body?.ids) ? (req.body.ids as unknown[]).filter((v): v is string => typeof v === 'string') : [];
+      const counts = await epManagementUseCase.getCommentCounts(ids, req.user!);
+      res.status(200).json({ data: counts });
     } catch (err) {
       handleError(res, err);
     }

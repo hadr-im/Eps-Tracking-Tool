@@ -17,6 +17,13 @@ export async function fetchComments(epId: string): Promise<Comment[]> {
 }
 
 // POST /eps/:id/comments
+// How many comments each EP has (for the tables' comment marks)
+export async function fetchCommentCounts(epIds: string[]): Promise<Record<string, number>> {
+  if (epIds.length === 0) return {};
+  const { data } = await apiClient.post<{ data: Record<string, number> }>('/eps/comment-counts', { ids: epIds });
+  return data.data;
+}
+
 // TL / VP only
 export async function postComment(epId: string, payload: AddCommentPayload): Promise<Comment> {
   const { data } = await apiClient.post<CommentApiResponse>(`/eps/${epId}/comments`, payload);

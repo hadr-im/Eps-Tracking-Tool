@@ -33,6 +33,11 @@ export interface EpFilters {
   createdFrom?: string;
   // Return EPs registered on/before this ISO date (inclusive)
   createdTo?: string;
+  // Dispatch: only leads with (true) or without (false) a phone number
+  hasPhone?: boolean;
+  // Approved EPs: approval date on/after / on/before these ISO dates (inclusive)
+  approvedFrom?: string;
+  approvedTo?: string;
   // Filter by hosting MC (for approved+ EPs)
   hostingMC?: string;
   // Filter by hosting LC (for approved+ EPs)

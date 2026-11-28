@@ -56,6 +56,9 @@ export interface ApprovedEpFilters {
   university?: string;
   createdFrom?: string;
   createdTo?: string;
+  // Approval date, YYYY-MM-DD inclusive
+  approvedFrom?: string;
+  approvedTo?: string;
 }
 
 export type ApprovedEpsApiResponse = Page<ApprovedEp>;

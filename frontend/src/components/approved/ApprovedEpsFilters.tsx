@@ -34,8 +34,8 @@ export function ApprovedEpsFilters({ filters, onChange }: ApprovedEpsFiltersProp
   const hasActiveFilters = !!(
     filters.status ||
     filters.university ||
-    filters.createdFrom ||
-    filters.createdTo
+    filters.approvedFrom ||
+    filters.approvedTo
   );
 
   return (
@@ -62,10 +62,12 @@ export function ApprovedEpsFilters({ filters, onChange }: ApprovedEpsFiltersProp
             allLabel="All universities"
             className="w-40"
           />
+          {/* Approved EPs are filtered by when they were approved, not when they signed up. */}
           <DateRangeFilter
-            from={filters.createdFrom}
-            to={filters.createdTo}
-            onChange={({ from, to }) => update({ createdFrom: from, createdTo: to })}
+            from={filters.approvedFrom}
+            to={filters.approvedTo}
+            onChange={({ from, to }) => update({ approvedFrom: from, approvedTo: to })}
+            label="Approval date"
           />
         </>
       }

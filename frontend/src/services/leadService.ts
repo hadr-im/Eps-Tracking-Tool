@@ -38,6 +38,7 @@ export async function fetchLeads(
   if (filters.product)      params['product']      = filters.product;
   if (filters.createdFrom)  params['createdFrom']  = filters.createdFrom;
   if (filters.createdTo)    params['createdTo']    = filters.createdTo;
+  if (filters.hasPhone)     params['hasPhone']     = filters.hasPhone;
 
   const { data } = await apiClient.get<LeadsApiResponse>('/leads', { params });
   return data;

@@ -21,6 +21,8 @@ export async function fetchApprovedEps(
   if (filters.university)  params['university']  = filters.university;
   if (filters.createdFrom) params['createdFrom'] = filters.createdFrom;
   if (filters.createdTo)   params['createdTo']   = filters.createdTo;
+  if (filters.approvedFrom) params['approvedFrom'] = filters.approvedFrom;
+  if (filters.approvedTo)   params['approvedTo']   = filters.approvedTo;
 
   const { data } = await apiClient.get<ApprovedEpsApiResponse>('/approved-eps', { params });
   return data;

@@ -3,7 +3,6 @@
 
 import { useState } from 'react';
 import {
-  MessageSquare,
   ChevronRight,
   User,
   Mail,
@@ -33,6 +32,7 @@ import {
 import { cn } from '@/lib/utils';
 
 import type { Ep, TrackingPhase } from '@/types/ep';
+import { CommentsLink } from '@/components/comments/CommentMarks';
 
 interface EpCardProps {
   ep: Ep;
@@ -42,6 +42,7 @@ interface EpCardProps {
   onTextUpdate:     (id: string, field: string, value: string | null) => void;
   onTransition?:    (id: string, targetProduct: string) => void;
   onCommentClick?:  (ep: Ep) => void;
+  commentCount?:    number;
 }
 
 function CvLink({ href }: { href: string | null }) {
@@ -67,6 +68,7 @@ export function EpCard({
   onTextUpdate,
   onTransition,
   onCommentClick,
+  commentCount = 0,
 }: EpCardProps) {
   const [sheetOpen, setSheetOpen] = useState(false);
 
@@ -81,14 +83,7 @@ export function EpCard({
         footer={
           <div className="flex items-center justify-between gap-3">
             {onCommentClick ? (
-              <button
-                type="button"
-                onClick={() => onCommentClick(ep)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-aiesec-blue/25 bg-aiesec-blue/10 px-3 py-1.5 text-[11px] font-semibold text-aiesec-blue hover:bg-aiesec-blue/15 transition-colors"
-              >
-                <MessageSquare size={13} strokeWidth={2.2} />
-                View Comments
-              </button>
+              <CommentsLink count={commentCount} onClick={() => onCommentClick(ep)} />
             ) : (
               <span />
             )}

@@ -32,7 +32,13 @@ interface LeadFiltersBarProps {
 }
 
 // Everything except search, which is debounced separately.
-const PARAM_KEYS = ['university', 'fieldOfStudy', 'yearOfStudy', 'createdFrom', 'createdTo', 'ownerIds'] as const;
+const PARAM_KEYS = ['university', 'fieldOfStudy', 'yearOfStudy', 'createdFrom', 'createdTo', 'ownerIds', 'hasPhone'] as const;
+
+// Whether the lead left a phone number on sign-up.
+const PHONE_OPTIONS = [
+  { value: 'true', label: 'Has phone number' },
+  { value: 'false', label: 'No phone number' },
+];
 
 export function LeadFiltersBar({
   onFiltersChange,
@@ -81,6 +87,7 @@ export function LeadFiltersBar({
       yearOfStudy: read('yearOfStudy'),
       createdFrom: read('createdFrom'),
       createdTo: read('createdTo'),
+      hasPhone: read('hasPhone'),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.toString()]);
@@ -136,6 +143,13 @@ export function LeadFiltersBar({
             options={YEARS_OF_STUDY}
             allLabel="All years"
             className="w-28"
+          />
+          <FilterSelect
+            value={read('hasPhone')}
+            onChange={(v) => setParam({ hasPhone: v })}
+            options={PHONE_OPTIONS}
+            allLabel="All"
+            className="w-40"
           />
           <MultiFilterSelect
             values={read('ownerIds')?.split(',').filter(Boolean) ?? []}
