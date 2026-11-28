@@ -5,6 +5,8 @@ export const profileSchema = z.object({
   fullName: z
     .string()
     .min(2, 'Full name must be at least 2 characters'),
+  // Exactly eight digits, or left empty.
+  phone: z.string().regex(/^(\d{8})?$/, 'Phone number must be exactly 8 digits'),
   avatarUrl: z
     .string()
     .url('Please enter a valid URL')

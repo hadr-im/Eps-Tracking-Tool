@@ -107,6 +107,8 @@ model User {
   managedMembers User[]     @relation("MemberTL")
   isDisabled   Boolean      @default(false)
   avatarUrl    String?
+  /// Set from the profile page: a Tunisian mobile, eight digits.
+  phone        String?
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
 

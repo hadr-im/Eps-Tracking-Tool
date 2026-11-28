@@ -84,12 +84,12 @@ function ProfileSection() {
     formState: { errors, isDirty },
   } = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
-    defaultValues: { fullName: '', avatarUrl: '' },
+    defaultValues: { fullName: '', avatarUrl: '', phone: '' },
   });
 
   useEffect(() => {
     if (profile) {
-      reset({ fullName: profile.fullName, avatarUrl: profile.avatarUrl ?? '' });
+      reset({ fullName: profile.fullName, avatarUrl: profile.avatarUrl ?? '', phone: profile.phone ?? '' });
     }
   }, [profile, reset]);
 
@@ -102,6 +102,7 @@ function ProfileSection() {
       await updateProfile({
         fullName: values.fullName,
         avatarUrl: values.avatarUrl || undefined,
+        phone: values.phone,
       });
       updateUser({ fullName: values.fullName, avatarUrl: values.avatarUrl || null });
       toast.success('Profile updated');
@@ -171,6 +172,25 @@ function ProfileSection() {
             aria-invalid={!!errors.fullName}
             className="rounded-lg"
             {...register('fullName')}
+          />
+        </Field>
+
+        <Field id="profile-phone" label="Phone number" error={errors.phone?.message}>
+          <Input
+            id="profile-phone"
+            type="tel"
+            inputMode="numeric"
+            maxLength={8}
+            placeholder="98765432"
+            autoComplete="tel-national"
+            aria-invalid={!!errors.phone}
+            className="rounded-lg"
+            {...register('phone', {
+              // Digits only, as they type or paste.
+              onChange: (e) => {
+                e.target.value = e.target.value.replace(/\D/g, '').slice(0, 8);
+              },
+            })}
           />
         </Field>
 

@@ -1,4 +1,4 @@
-import { IsString, MinLength, IsOptional, IsUrl } from 'class-validator';
+import { IsString, MinLength, IsOptional, IsUrl, Matches } from 'class-validator';
 
 export class UpdateProfileDto {
   @IsString()
@@ -8,4 +8,9 @@ export class UpdateProfileDto {
   @IsOptional()
   @IsUrl({}, { message: 'Avatar URL must be a valid URL' })
   avatarUrl?: string;
+
+  // A Tunisian mobile: exactly eight digits. Empty clears it.
+  @IsOptional()
+  @Matches(/^(\d{8})?$/, { message: 'Phone number must be exactly 8 digits' })
+  phone?: string;
 }

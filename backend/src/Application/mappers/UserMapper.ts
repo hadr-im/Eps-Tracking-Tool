@@ -17,6 +17,7 @@ export interface UserResponse {
   teamLeaderId: string | null;
   isDisabled: boolean;
   avatarUrl: string | null;
+  phone: string | null;
   status: AccountStatus;
   // What this account asked for at signup. Null once there is nothing pending.
   requested: RequestedAccess | null;
@@ -112,6 +113,7 @@ export class UserMapper {
       teamLeaderId: user.teamLeaderId,
       isDisabled: user.isDisabled,
       avatarUrl: user.avatarUrl ?? null,
+      phone: user.phone ?? null,
       status: user.status,
       requested: user.requested,
       createdAt: user.createdAt,
