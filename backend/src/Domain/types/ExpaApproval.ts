@@ -17,6 +17,9 @@ export interface ExpaApproval {
   fullName: string;
   email: string | null;
   phone: string | null;
+  // The person's EXPA alignment keywords and first background, as for leads.
+  university: string | null;
+  fieldOfStudy: string | null;
   // Raw EXPA status: approved | realized | completed | finished.
   status: string;
   /*

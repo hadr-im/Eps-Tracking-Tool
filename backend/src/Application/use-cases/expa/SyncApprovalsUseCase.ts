@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { IExpaRepository } from '../../../Domain/abstracts/IExpaRepository';
-import { IEpRepository } from '../../../Domain/abstracts/IEpRepository';
+import { IEpRepository, EpContactEnrichment } from '../../../Domain/abstracts/IEpRepository';
 import { Ep } from '../../../Domain/entities/Ep';
 import { ApprovedDetail } from '../../../Domain/entities/ApprovedDetail';
 import { EpStatus } from '../../../Domain/enums/EpStatus';
@@ -50,7 +50,13 @@ export interface SyncApprovalsResult {
   createdEps: number;
   updatedEps: number;
   approvedDetails: number;
+  // Existing EPs whose empty university or field was filled from EXPA.
+  studyFilled: number;
   byProduct: Record<string, { created: number; updated: number }>;
+}
+
+function isBlank(value: string | null): boolean {
+  return value === null || value.trim() === '';
 }
 
 export class SyncApprovalsUseCase {
@@ -85,6 +91,7 @@ export class SyncApprovalsUseCase {
       createdEps: 0,
       updatedEps: 0,
       approvedDetails: 0,
+      studyFilled: 0,
       byProduct: {},
     };
 
@@ -124,6 +131,7 @@ export class SyncApprovalsUseCase {
     const toCreate: Ep[] = [];
     const statusUpdates: { epId: string; status: EpStatus }[] = [];
     const details: ApprovedDetail[] = [];
+    const studyFills: EpContactEnrichment[] = [];
 
     for (const [key, approval] of best) {
       const product = approval.product!;
@@ -139,6 +147,8 @@ export class SyncApprovalsUseCase {
           result.updatedEps++;
           bucket.updated++;
         }
+        const fill = this.studyFill(ep, approval);
+        if (fill) studyFills.push(fill);
         details.push(this.toDetail(ep.id, approval));
       } else {
         const created = this.buildEp(approval, product, status);
@@ -150,22 +160,36 @@ export class SyncApprovalsUseCase {
     }
 
     result.approvedDetails = details.length;
+    result.studyFilled = studyFills.length;
 
     if (!dryRun) {
       // Order matters: the detail rows reference the EPs by id.
       if (toCreate.length > 0) await this.epRepo.saveMany(toCreate);
       if (statusUpdates.length > 0) await this.epRepo.updateManyStatuses(statusUpdates);
       if (details.length > 0) await this.epRepo.upsertManyApprovedDetails(details);
+      if (studyFills.length > 0) await this.epRepo.enrichMany(studyFills);
     }
 
     console.log(
       `[SyncApprovalsUseCase] ${dryRun ? 'DRY RUN — ' : ''}${result.fetched} approvals, ` +
-        `${result.createdEps} EPs created, ${result.updatedEps} advanced, ` +
+        `${result.createdEps} EPs created, ${result.updatedEps} advanced, ${result.studyFilled} given study details, ` +
         `${result.approvedDetails} details, ${result.skippedNoProduct} outside our programmes, ${result.skippedTooOld} older than the cutoff. ` +
         JSON.stringify(result.byProduct),
     );
 
     return result;
+  }
+
+  /*
+    EXPA's university and field for an EP that has none. Only an empty field is
+    filled: a value from the sign-up form or typed by a member is better
+    information than EXPA's, so it is never overwritten.
+  */
+  private studyFill(ep: Ep, approval: ExpaApproval): EpContactEnrichment | null {
+    const fill: EpContactEnrichment = { id: ep.id };
+    if (isBlank(ep.university) && approval.university) fill.university = approval.university;
+    if (isBlank(ep.fieldOfStudy) && approval.fieldOfStudy) fill.fieldOfStudy = approval.fieldOfStudy;
+    return Object.keys(fill).length > 1 ? fill : null;
   }
 
   private rankOf(a: ExpaApproval): number {
@@ -188,9 +212,9 @@ export class SyncApprovalsUseCase {
       approval.fullName,
       approval.email,
       approval.phone,
-      null, // university — not on the application
-      null, // fieldOfStudy
-      null, // yearOfStudy
+      approval.university,
+      approval.fieldOfStudy,
+      null, // yearOfStudy — EXPA does not expose it
       product,
       PROGRAMME_DEPARTMENT_ID[product],
       status,

@@ -84,9 +84,22 @@ export interface ApprovalExportRow {
   realizedDate: Date | null;
 }
 
+/** What any EP row knows about a person's studies, for filling export gaps. */
+export interface LeadStudyDetails {
+  expaId: string | null;
+  fullName: string;
+  phone: string | null;
+  university: string | null;
+  fieldOfStudy: string | null;
+  yearOfStudy: number | null;
+  source: string | null;
+}
+
 export interface IEpRepository {
-  // Every EP with an approval on record, newest approval first.
-  findApprovalsForExport(): Promise<ApprovalExportRow[]>;
+  // Every EP with an approval on record (from `from` on, when given), newest approval first.
+  findApprovalsForExport(from: Date | null): Promise<ApprovalExportRow[]>;
+  // Every EP row holding at least one study detail or a source.
+  findLeadStudyDetails(): Promise<LeadStudyDetails[]>;
 
   /*
     The newest EXPA registration date held for a product, or null when none

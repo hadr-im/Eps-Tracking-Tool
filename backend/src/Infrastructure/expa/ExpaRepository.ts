@@ -120,7 +120,13 @@ const FETCH_COMMITTEE_APPLICATIONS_QUERY = `
         date_approved
         date_realized
         experience_end_date
-        person { id full_name email contact_detail { phone } }
+        person {
+          id full_name email contact_detail { phone }
+          # Same study fields the leads query reads, so an approval created
+          # here is not left without them.
+          person_profile { backgrounds { name } }
+          lc_alignment { keywords }
+        }
         host_lc { parent { name } }
         host_lc_name
         opportunity {
@@ -188,6 +194,8 @@ interface RawApplication {
     full_name: string;
     email: string | null;
     contact_detail: { phone: string | null } | null;
+    person_profile?: { backgrounds: { name: string }[] | null } | null;
+    lc_alignment?: { keywords: string | null } | null;
   };
   host_lc: { parent: { name: string } | null } | null;
   host_lc_name: string | null;
@@ -479,6 +487,9 @@ export class ExpaRepository implements IExpaRepository {
           fullName: app.person.full_name,
           email: app.person.email ?? null,
           phone: app.person.contact_detail?.phone ?? null,
+          // Read the same way as for leads (mapPersonToLead).
+          university: app.person.lc_alignment?.keywords?.trim() || null,
+          fieldOfStudy: app.person.person_profile?.backgrounds?.[0]?.name ?? null,
           status: app.current_status,
           product: programmeId ? PROGRAMME_FROM_EXPA_CODE[Number(programmeId)] ?? null : null,
           detail: this.mapToApprovedDetail(app),

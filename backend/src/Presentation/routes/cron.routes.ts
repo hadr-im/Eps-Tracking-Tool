@@ -145,12 +145,19 @@ router.all('/export-approvals', async (_req: Request, res: Response) => {
     res.status(503).json({ job: 'export-approvals', error: 'OGX_APPROVALS_SHEET_ID is not configured' });
     return;
   }
+  // This year's approvals by default; OGX_APPROVALS_FROM moves the start.
+  const from = new Date(process.env['OGX_APPROVALS_FROM'] || '2026-01-01');
+  if (Number.isNaN(from.getTime())) {
+    res.status(503).json({ job: 'export-approvals', error: 'OGX_APPROVALS_FROM is not a valid date (expected YYYY-MM-DD)' });
+    return;
+  }
   try {
     const useCase = new ExportApprovalsUseCase(
       new EpRepository(),
       new GoogleSheetsClient({ write: true }),
       spreadsheetId,
-      process.env['OGX_APPROVALS_TAB'] || 'Approvals',
+      process.env['OGX_APPROVALS_TAB'] || 'OGX Approvals',
+      from,
     );
     res.json({ job: 'export-approvals', result: await useCase.execute() });
   } catch (err) {

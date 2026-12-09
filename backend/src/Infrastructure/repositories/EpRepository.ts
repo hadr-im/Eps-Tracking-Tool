@@ -8,6 +8,7 @@ import type {
 import {
   IEpRepository,
   ApprovalExportRow,
+  LeadStudyDetails,
   EpStatusSnapshot,
   EpWithDetail,
   TransitionInput,
@@ -125,8 +126,26 @@ export class EpRepository implements IEpRepository {
     this.db = db;
   }
 
-  async findApprovalsForExport(): Promise<ApprovalExportRow[]> {
+  async findLeadStudyDetails(): Promise<LeadStudyDetails[]> {
+    return this.db.ep.findMany({
+      where: {
+        OR: [
+          { university: { not: null } },
+          { fieldOfStudy: { not: null } },
+          { yearOfStudy: { not: null } },
+          { source: { not: null } },
+        ],
+      },
+      select: {
+        expaId: true, fullName: true, phone: true,
+        university: true, fieldOfStudy: true, yearOfStudy: true, source: true,
+      },
+    });
+  }
+
+  async findApprovalsForExport(from: Date | null): Promise<ApprovalExportRow[]> {
     const rows = await this.db.approvedDetail.findMany({
+      where: from ? { approvalDate: { gte: from } } : {},
       orderBy: [{ approvalDate: { sort: 'desc', nulls: 'last' } }],
       include: { ep: { include: { owner: { select: { fullName: true } } } } },
     });
