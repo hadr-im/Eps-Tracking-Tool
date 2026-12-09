@@ -1,7 +1,8 @@
 import jwt from 'jsonwebtoken';
 
 /*
-  Minimal read-only Google Sheets client.
+  Minimal Google Sheets client. Read-only unless built with `{ write: true }`
+  (the OGX Approvals export), so the lead imports never hold write access.
 
   Deliberately not the `googleapis` package: it pulls in every Google API and
   weighs tens of megabytes, which is dead weight in a serverless bundle when
@@ -13,7 +14,9 @@ import jwt from 'jsonwebtoken';
 */
 
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
-const SCOPE = 'https://www.googleapis.com/auth/spreadsheets.readonly';
+const READ_SCOPE = 'https://www.googleapis.com/auth/spreadsheets.readonly';
+const WRITE_SCOPE = 'https://www.googleapis.com/auth/spreadsheets';
+const API = 'https://sheets.googleapis.com/v4/spreadsheets';
 
 // Refresh a minute early so a token cannot expire mid-request.
 const EXPIRY_MARGIN_MS = 60_000;
@@ -26,9 +29,11 @@ interface CachedToken {
 export class GoogleSheetsClient {
   private readonly clientEmail: string;
   private readonly privateKey: string;
+  private readonly scope: string;
   private cached: CachedToken | null = null;
 
-  constructor() {
+  constructor(options: { write?: boolean } = {}) {
+    this.scope = options.write ? WRITE_SCOPE : READ_SCOPE;
     const clientEmail = process.env['GOOGLE_SHEETS_CLIENT_EMAIL'];
     const privateKey = process.env['GOOGLE_SHEETS_PRIVATE_KEY'];
 
@@ -80,6 +85,53 @@ export class GoogleSheetsClient {
     return json.values ?? [];
   }
 
+  /*
+    Replaces everything on one tab with `rows` (the first row being the
+    header), creating the tab if the spreadsheet does not have it yet.
+    Values are written RAW, so phone numbers keep their leading + and zeros
+    and ids stay text.
+  */
+  async replaceTab(spreadsheetId: string, tab: string, rows: (string | number)[][]): Promise<void> {
+    if (!this.scope.endsWith('/spreadsheets')) throw new Error('This Sheets client is read-only');
+    const id = encodeURIComponent(spreadsheetId);
+    await this.ensureTab(id, tab);
+    const range = encodeURIComponent(`'${tab.replace(/'/g, "''")}'`);
+    await this.call(`${API}/${id}/values/${range}:clear`, 'POST', {});
+    await this.call(`${API}/${id}/values/${range}?valueInputOption=RAW`, 'PUT', {
+      range: `'${tab.replace(/'/g, "''")}'`,
+      majorDimension: 'ROWS',
+      values: rows,
+    });
+  }
+
+  private async ensureTab(id: string, tab: string): Promise<void> {
+    const meta = (await this.call(`${API}/${id}?fields=sheets.properties.title`, 'GET')) as {
+      sheets?: { properties: { title: string } }[];
+    };
+    if (meta.sheets?.some((s) => s.properties.title === tab)) return;
+    await this.call(`${API}/${id}:batchUpdate`, 'POST', {
+      requests: [{ addSheet: { properties: { title: tab, gridProperties: { frozenRowCount: 1 } } } }],
+    });
+  }
+
+  private async call(url: string, method: string, body?: unknown): Promise<unknown> {
+    const token = await this.accessToken();
+    const res = await fetch(url, {
+      method,
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    if (!res.ok) {
+      const text = await res.text();
+      if (res.status === 403) {
+        throw new Error(`Sheets API denied access (403). Is the sheet shared with ${this.clientEmail} as Editor? ${text.slice(0, 200)}`);
+      }
+      if (res.status === 404) throw new Error('Spreadsheet not found (404). Check the sheet id.');
+      throw new Error(`Sheets API ${res.status}: ${text.slice(0, 300)}`);
+    }
+    return res.json();
+  }
+
   private async accessToken(): Promise<string> {
     if (this.cached && Date.now() < this.cached.expiresAt - EXPIRY_MARGIN_MS) {
       return this.cached.value;
@@ -89,7 +141,7 @@ export class GoogleSheetsClient {
     const assertion = jwt.sign(
       {
         iss: this.clientEmail,
-        scope: SCOPE,
+        scope: this.scope,
         aud: TOKEN_URL,
         iat: now,
         exp: now + 3600,

@@ -7,6 +7,7 @@ import type {
 
 import {
   IEpRepository,
+  ApprovalExportRow,
   EpStatusSnapshot,
   EpWithDetail,
   TransitionInput,
@@ -122,6 +123,32 @@ export class EpRepository implements IEpRepository {
 
   constructor(db: PrismaClient = prisma) {
     this.db = db;
+  }
+
+  async findApprovalsForExport(): Promise<ApprovalExportRow[]> {
+    const rows = await this.db.approvedDetail.findMany({
+      orderBy: [{ approvalDate: { sort: 'desc', nulls: 'last' } }],
+      include: { ep: { include: { owner: { select: { fullName: true } } } } },
+    });
+    return rows.map((d) => ({
+      member: d.ep.owner?.fullName ?? null,
+      approvalDate: d.approvalDate,
+      epId: d.ep.expaId,
+      fullName: d.ep.fullName,
+      email: d.ep.email,
+      phone: d.ep.phone,
+      approvalId: d.expaAppId,
+      hostMC: d.hostingMC,
+      hostLC: d.hostingLC,
+      opportunity: d.opportunityTitle,
+      product: d.ep.product,
+      status: d.ep.statusOnExpa,
+      university: d.ep.university,
+      fieldOfStudy: d.ep.fieldOfStudy,
+      yearOfStudy: d.ep.yearOfStudy,
+      source: d.ep.source,
+      realizedDate: d.realizedDate,
+    }));
   }
 
   /*

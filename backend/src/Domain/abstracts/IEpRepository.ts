@@ -63,7 +63,31 @@ export interface EpContactEnrichment {
   source?: string;
 }
 
+/** One approved EP, flattened for the OGX Approvals sheet. */
+export interface ApprovalExportRow {
+  member: string | null;
+  approvalDate: Date | null;
+  epId: string | null;
+  fullName: string;
+  email: string | null;
+  phone: string | null;
+  approvalId: string;
+  hostMC: string | null;
+  hostLC: string | null;
+  opportunity: string | null;
+  product: string;
+  status: string;
+  university: string | null;
+  fieldOfStudy: string | null;
+  yearOfStudy: number | null;
+  source: string | null;
+  realizedDate: Date | null;
+}
+
 export interface IEpRepository {
+  // Every EP with an approval on record, newest approval first.
+  findApprovalsForExport(): Promise<ApprovalExportRow[]>;
+
   /*
     The newest EXPA registration date held for a product, or null when none
     is. This is the leads sync's watermark: nothing registered before it can

@@ -1,5 +1,8 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { ExpaFactory } from '../../Infrastructure/factories/ExpaFactory';
+import { ExportApprovalsUseCase } from '../../Application/use-cases/ep/ExportApprovalsUseCase';
+import { EpRepository } from '../../Infrastructure/repositories/EpRepository';
+import { GoogleSheetsClient } from '../../Infrastructure/sheets/GoogleSheetsClient';
 import { Product } from '../../Domain/enums/Product';
 
 /*
@@ -126,6 +129,33 @@ router.all('/enrich-leads', async (req: Request, res: Response) => {
       job: 'enrich-leads',
       error: err instanceof Error ? err.message : 'Enrichment failed',
     });
+  }
+});
+
+/*
+  Rewrites the OGX Approvals Google Sheet with every approval (twice a day).
+  Needs OGX_APPROVALS_SHEET_ID, and the sheet shared as Editor with the
+  service account in GOOGLE_SHEETS_CLIENT_EMAIL. OGX_APPROVALS_TAB names the
+  tab ("Approvals" by default). Built per call so a missing setting fails
+  here, clearly, and never at startup.
+*/
+router.all('/export-approvals', async (_req: Request, res: Response) => {
+  const spreadsheetId = process.env['OGX_APPROVALS_SHEET_ID'];
+  if (!spreadsheetId) {
+    res.status(503).json({ job: 'export-approvals', error: 'OGX_APPROVALS_SHEET_ID is not configured' });
+    return;
+  }
+  try {
+    const useCase = new ExportApprovalsUseCase(
+      new EpRepository(),
+      new GoogleSheetsClient({ write: true }),
+      spreadsheetId,
+      process.env['OGX_APPROVALS_TAB'] || 'Approvals',
+    );
+    res.json({ job: 'export-approvals', result: await useCase.execute() });
+  } catch (err) {
+    console.error('[Cron] export-approvals failed:', err);
+    res.status(500).json({ job: 'export-approvals', error: (err as Error).message });
   }
 });
 
