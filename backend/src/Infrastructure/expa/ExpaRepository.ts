@@ -126,6 +126,11 @@ const FETCH_COMMITTEE_APPLICATIONS_QUERY = `
           # here is not left without them.
           person_profile { backgrounds { name } }
           lc_alignment { keywords }
+          # Where the alignment is empty, the school from their profile.
+          latest_academic { organisation_name }
+          academic_experiences { organisation_name }
+          # The sign-up's "how did you hear about us" answer.
+          referral_type
         }
         host_lc { parent { name } }
         host_lc_name
@@ -196,6 +201,9 @@ interface RawApplication {
     contact_detail: { phone: string | null } | null;
     person_profile?: { backgrounds: { name: string }[] | null } | null;
     lc_alignment?: { keywords: string | null } | null;
+    latest_academic?: { organisation_name: string | null } | null;
+    academic_experiences?: ({ organisation_name: string | null } | null)[] | null;
+    referral_type?: string | null;
   };
   host_lc: { parent: { name: string } | null } | null;
   host_lc_name: string | null;
@@ -487,9 +495,15 @@ export class ExpaRepository implements IExpaRepository {
           fullName: app.person.full_name,
           email: app.person.email ?? null,
           phone: app.person.contact_detail?.phone ?? null,
-          // Read the same way as for leads (mapPersonToLead).
-          university: app.person.lc_alignment?.keywords?.trim() || null,
+          // The alignment first, as for leads (mapPersonToLead): it comes from
+          // EXPA's list of schools. Then the school typed on their profile.
+          university:
+            app.person.lc_alignment?.keywords?.trim() ||
+            app.person.latest_academic?.organisation_name?.trim() ||
+            app.person.academic_experiences?.find((x) => x?.organisation_name?.trim())?.organisation_name?.trim() ||
+            null,
           fieldOfStudy: app.person.person_profile?.backgrounds?.[0]?.name ?? null,
+          source: app.person.referral_type?.trim() || null,
           status: app.current_status,
           product: programmeId ? PROGRAMME_FROM_EXPA_CODE[Number(programmeId)] ?? null : null,
           detail: this.mapToApprovedDetail(app),

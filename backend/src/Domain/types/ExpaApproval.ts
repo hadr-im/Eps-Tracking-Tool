@@ -17,9 +17,11 @@ export interface ExpaApproval {
   fullName: string;
   email: string | null;
   phone: string | null;
-  // The person's EXPA alignment keywords and first background, as for leads.
+  // The person's EXPA alignment (or profile school) and first background.
   university: string | null;
   fieldOfStudy: string | null;
+  // EXPA's referral_type: the sign-up's "how did you hear about us" answer.
+  source: string | null;
   // Raw EXPA status: approved | realized | completed | finished.
   status: string;
   /*

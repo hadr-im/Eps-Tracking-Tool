@@ -50,7 +50,7 @@ export interface SyncApprovalsResult {
   createdEps: number;
   updatedEps: number;
   approvedDetails: number;
-  // Existing EPs whose empty university or field was filled from EXPA.
+  // Existing EPs whose empty university, field or source was filled from EXPA.
   studyFilled: number;
   byProduct: Record<string, { created: number; updated: number }>;
 }
@@ -181,7 +181,7 @@ export class SyncApprovalsUseCase {
   }
 
   /*
-    EXPA's university and field for an EP that has none. Only an empty field is
+    EXPA's university, field and source for an EP that lacks them. Only an empty field is
     filled: a value from the sign-up form or typed by a member is better
     information than EXPA's, so it is never overwritten.
   */
@@ -189,6 +189,7 @@ export class SyncApprovalsUseCase {
     const fill: EpContactEnrichment = { id: ep.id };
     if (isBlank(ep.university) && approval.university) fill.university = approval.university;
     if (isBlank(ep.fieldOfStudy) && approval.fieldOfStudy) fill.fieldOfStudy = approval.fieldOfStudy;
+    if (isBlank(ep.source) && approval.source) fill.source = approval.source;
     return Object.keys(fill).length > 1 ? fill : null;
   }
 
@@ -222,7 +223,7 @@ export class SyncApprovalsUseCase {
       now,
       null,  // ownerId — nobody owns a historical approval
       null,  // assignedAt
-      null,  // source
+      approval.source,
       null,  // cvLink
       false, // contacted
       null,  // contactedAt
