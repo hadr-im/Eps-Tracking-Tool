@@ -11,11 +11,22 @@ import { IEpRepository, ApprovalExportRow, LeadStudyDetails } from '../../../Dom
   any row with the same EXPA id, then a lead with the same phone number and
   the same name (someone who signed up under a second EXPA account). Only
   empty cells are filled; nothing is written back to the app.
+
+  Hand-filled cells: the team completes University, Field of Study, Year of
+  Study and Source by hand in the sheet. Before rewriting, the tab is read and
+  any value in those columns is kept for its approval (matched on Approval
+  ID); the app only fills the cells that are still empty. If the tab cannot
+  be read, nothing is written, so a failed read never wipes their work.
 */
 
 export interface SheetWriter {
+  // The tab's current rows, header first; empty when the tab does not exist yet.
+  readTab(spreadsheetId: string, tab: string): Promise<string[][]>;
   replaceTab(spreadsheetId: string, tab: string, rows: (string | number)[][]): Promise<void>;
 }
+
+// Columns the team fills in by hand; a value already in the sheet wins.
+const HAND_FILLED = ['University', 'Field of Study', 'Year of Study', 'Source'] as const;
 
 const HEADER = [
   'Member', 'Approval Date', 'EP ID', 'Full Name', 'Email', 'Phone', 'Approval ID',
@@ -80,7 +91,9 @@ export class ExportApprovalsUseCase {
     private readonly from: Date | null,
   ) {}
 
-  async execute(): Promise<{ rows: number; tab: string; from: string | null; filledFromLeads: number }> {
+  async execute(): Promise<{ rows: number; tab: string; from: string | null; filledFromLeads: number; keptFromSheet: number }> {
+    // Read first: if this throws, the export stops before anything is written.
+    const current = await this.sheet.readTab(this.spreadsheetId, this.tab);
     const [approvals, leads] = await Promise.all([
       this.epRepo.findApprovalsForExport(this.from),
       this.epRepo.findLeadStudyDetails(),
@@ -106,14 +119,56 @@ export class ExportApprovalsUseCase {
       return filled;
     });
 
-    const rows = [HEADER, ...completed.map(toRow)];
+    const handFilled = handFilledValues(current);
+    let keptFromSheet = 0;
+    const rows = [
+      HEADER,
+      ...completed.map((a) => {
+        const row = toRow(a);
+        const kept = handFilled.get(a.approvalId);
+        if (kept) {
+          for (const [column, value] of kept) {
+            const i = HEADER.indexOf(column);
+            if (String(row[i] ?? '') !== value) keptFromSheet++;
+            row[i] = column === 'Year of Study' && /^\d+$/.test(value) ? Number(value) : value;
+          }
+        }
+        return row;
+      }),
+    ];
     await this.sheet.replaceTab(this.spreadsheetId, this.tab, rows);
     console.log(
       `[ExportApprovalsUseCase] wrote ${completed.length} approvals to "${this.tab}" ` +
-        `(from ${this.from ? day(this.from) : 'the start'}; ${filledFromLeads} completed from leads)`,
+        `(from ${this.from ? day(this.from) : 'the start'}; ${filledFromLeads} completed from leads; ` +
+        `${keptFromSheet} hand-filled cells kept)`,
     );
-    return { rows: completed.length, tab: this.tab, from: this.from ? day(this.from) : null, filledFromLeads };
+    return { rows: completed.length, tab: this.tab, from: this.from ? day(this.from) : null, filledFromLeads, keptFromSheet };
   }
+}
+
+/*
+  Approval ID → the non-empty hand-filled cells of that row. Columns are found
+  by their header, so the lookup survives the columns being reordered.
+*/
+function handFilledValues(current: string[][]): Map<string, Map<string, string>> {
+  const result = new Map<string, Map<string, string>>();
+  const [header, ...body] = current;
+  if (!header) return result;
+  const idCol = header.indexOf('Approval ID');
+  if (idCol < 0) return result;
+  const cols = HAND_FILLED.map((name) => [name, header.indexOf(name)] as const).filter(([, i]) => i >= 0);
+
+  for (const row of body) {
+    const id = (row[idCol] ?? '').trim();
+    if (!id) continue;
+    const values = new Map<string, string>();
+    for (const [name, i] of cols) {
+      const value = (row[i] ?? '').trim();
+      if (value) values.set(name, value);
+    }
+    if (values.size > 0) result.set(id, values);
+  }
+  return result;
 }
 
 function push<K, V>(map: Map<K, V[]>, key: K, value: V) {

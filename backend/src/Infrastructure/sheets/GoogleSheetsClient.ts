@@ -104,11 +104,25 @@ export class GoogleSheetsClient {
     });
   }
 
-  private async ensureTab(id: string, tab: string): Promise<void> {
+  /*
+    Everything on one tab, header first; empty when the tab does not exist
+    yet. Any other failure throws, so a caller about to rewrite the tab never
+    mistakes "could not read" for "empty".
+  */
+  async readTab(spreadsheetId: string, tab: string): Promise<string[][]> {
+    if (!(await this.hasTab(encodeURIComponent(spreadsheetId), tab))) return [];
+    return this.getRows(spreadsheetId, `'${tab.replace(/'/g, "''")}'`);
+  }
+
+  private async hasTab(id: string, tab: string): Promise<boolean> {
     const meta = (await this.call(`${API}/${id}?fields=sheets.properties.title`, 'GET')) as {
       sheets?: { properties: { title: string } }[];
     };
-    if (meta.sheets?.some((s) => s.properties.title === tab)) return;
+    return !!meta.sheets?.some((s) => s.properties.title === tab);
+  }
+
+  private async ensureTab(id: string, tab: string): Promise<void> {
+    if (await this.hasTab(id, tab)) return;
     await this.call(`${API}/${id}:batchUpdate`, 'POST', {
       requests: [{ addSheet: { properties: { title: tab, gridProperties: { frozenRowCount: 1 } } } }],
     });
