@@ -32,6 +32,9 @@ function parseFilters(query: Request['query']): EpFilters {
   if (typeof query['approvedFrom'] === 'string') filters.approvedFrom = query['approvedFrom'];
   if (typeof query['approvedTo']   === 'string') filters.approvedTo   = query['approvedTo'];
   if (typeof query['search']       === 'string') filters.search       = query['search'];
+  // Approved EPs' member filter: one member, or the EPs nobody owns.
+  if (typeof query['ownerId']      === 'string' && query['ownerId']) filters.ownerIds = [query['ownerId']];
+  if (query['unassigned'] === 'true') filters.unassignedOnly = true;
 
   // Arrives as a string; only a real integer becomes a constraint, so a junk
   // value filters nothing rather than matching nothing.

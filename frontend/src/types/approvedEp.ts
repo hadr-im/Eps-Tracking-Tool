@@ -54,6 +54,8 @@ export interface ApprovedEpFilters {
   status?: EpStatus;
   search?: string;
   university?: string;
+  // A member's id, or UNASSIGNED for the EPs nobody owns.
+  member?: string;
   createdFrom?: string;
   createdTo?: string;
   // Approval date, YYYY-MM-DD inclusive
@@ -62,3 +64,6 @@ export interface ApprovedEpFilters {
 }
 
 export type ApprovedEpsApiResponse = Page<ApprovedEp>;
+
+// The member filter's value for "nobody owns it".
+export const UNASSIGNED = 'unassigned';

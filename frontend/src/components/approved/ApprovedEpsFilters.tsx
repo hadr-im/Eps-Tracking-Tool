@@ -11,7 +11,7 @@ import { EpFilterBar } from '@/components/filters/EpFilterBar';
 import { FilterSelect } from '@/components/filters/FilterSelect';
 import { DateRangeFilter } from '@/components/filters/DateRangeFilter';
 import { UNIVERSITIES } from '@/lib/options';
-import type { ApprovedEpFilters } from '@/types/approvedEp';
+import { UNASSIGNED, type ApprovedEpFilters } from '@/types/approvedEp';
 import type { EpStatus } from '@/types/ep';
 
 const APPROVED_STATUSES = [
@@ -24,16 +24,26 @@ const APPROVED_STATUSES = [
 interface ApprovedEpsFiltersProps {
   filters: ApprovedEpFilters;
   onChange: (next: ApprovedEpFilters) => void;
+  // The department's members, for the member filter.
+  members: { id: string; fullName: string }[];
 }
 
-export function ApprovedEpsFilters({ filters, onChange }: ApprovedEpsFiltersProps) {
+export function ApprovedEpsFilters({ filters, onChange, members }: ApprovedEpsFiltersProps) {
   function update(patch: Partial<ApprovedEpFilters>) {
     onChange({ ...filters, ...patch });
   }
 
+  const memberOptions = [
+    { value: UNASSIGNED, label: 'Unassigned' },
+    ...[...members]
+      .sort((a, b) => a.fullName.localeCompare(b.fullName))
+      .map((m) => ({ value: m.id, label: m.fullName })),
+  ];
+
   const hasActiveFilters = !!(
     filters.status ||
     filters.university ||
+    filters.member ||
     filters.approvedFrom ||
     filters.approvedTo
   );
@@ -61,6 +71,14 @@ export function ApprovedEpsFilters({ filters, onChange }: ApprovedEpsFiltersProp
             options={UNIVERSITIES}
             allLabel="All universities"
             className="w-40"
+          />
+          <FilterSelect
+            value={filters.member}
+            onChange={(v) => update({ member: v })}
+            options={memberOptions}
+            allLabel="All members"
+            className="w-40"
+            searchable
           />
           {/* Approved EPs are filtered by when they were approved, not when they signed up. */}
           <DateRangeFilter

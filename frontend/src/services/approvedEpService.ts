@@ -5,6 +5,7 @@ import { apiClient } from './apiClient';
 import { PAGE_SIZE } from '../types/pagination';
 import type { Page } from '../types/pagination';
 import type { ApprovedEp, ApprovedEpFilters, ApprovedEpsApiResponse } from '../types/approvedEp';
+import { UNASSIGNED } from '../types/approvedEp';
 
 export async function fetchApprovedEps(
   filters: ApprovedEpFilters = {},
@@ -19,6 +20,8 @@ export async function fetchApprovedEps(
   if (filters.status)      params['status']      = filters.status;
   if (filters.search)      params['search']      = filters.search;
   if (filters.university)  params['university']  = filters.university;
+  if (filters.member === UNASSIGNED) params['unassigned'] = 'true';
+  else if (filters.member)           params['ownerId']    = filters.member;
   if (filters.createdFrom) params['createdFrom'] = filters.createdFrom;
   if (filters.createdTo)   params['createdTo']   = filters.createdTo;
   if (filters.approvedFrom) params['approvedFrom'] = filters.approvedFrom;
