@@ -20,15 +20,29 @@ import {
 import type { ApprovedEp } from '@/types/approvedEp';
 import type { EpStatus }   from '@/types/ep';
 import { CommentsLink } from '@/components/comments/CommentMarks';
+import type { DepartmentMember } from '@/services/departmentService';
+import { MemberSelectCell } from './MemberSelectCell';
 
 interface ApprovedEpMobileCardProps {
   ep: ApprovedEp;
   canComment: boolean;
   onCommentClick: (ep: ApprovedEp) => void;
   commentCount?: number;
+  // Both given for roles that may assign; otherwise the member is plain text.
+  departmentMembers?: DepartmentMember[];
+  onReassign?: (epId: string, memberId: string) => void;
+  isReassigning?: boolean;
 }
 
-export function ApprovedEpMobileCard({ ep, canComment, onCommentClick, commentCount = 0 }: ApprovedEpMobileCardProps) {
+export function ApprovedEpMobileCard({
+  ep,
+  canComment,
+  onCommentClick,
+  commentCount = 0,
+  departmentMembers,
+  onReassign,
+  isReassigning,
+}: ApprovedEpMobileCardProps) {
   const d = ep.approvedDetail;
 
   return (
@@ -43,7 +57,22 @@ export function ApprovedEpMobileCard({ ep, canComment, onCommentClick, commentCo
       }
     >
       <EpSection label="Contact" icon={User}>
-        <EpInfoRow label="Member" icon={User} value={ep.memberName} />
+        <EpInfoRow
+          label="Member"
+          icon={User}
+          value={
+            departmentMembers && onReassign ? (
+              <MemberSelectCell
+                members={departmentMembers}
+                selectedId={ep.ownerId ?? null}
+                onSelect={(memberId) => onReassign(ep.id, memberId)}
+                disabled={isReassigning}
+              />
+            ) : (
+              ep.memberName
+            )
+          }
+        />
         <EpInfoRow label="Phone" icon={Phone} value={ep.phone} copyValue={ep.phone} />
       </EpSection>
 

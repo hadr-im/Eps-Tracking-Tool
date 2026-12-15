@@ -93,6 +93,9 @@ export default function ApprovedEpsPage() {
                 canComment={canComment}
                 onCommentClick={handleCommentClick}
                 commentCount={commentCounts[ep.id] ?? 0}
+                departmentMembers={canReassign ? departmentMembers : undefined}
+                onReassign={canReassign ? handleReassign : undefined}
+                isReassigning={reassigningId === ep.id}
               />
             ))}
           </ul>
